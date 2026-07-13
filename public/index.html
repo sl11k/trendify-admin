@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>trendify.sa - License Admin</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #030014; color: #fff; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: rgba(20, 20, 28, 0.7); padding: 30px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); }
+        h1 { text-align: center; color: #a855f7; }
+        button { background: linear-gradient(135deg, #a855f7, #ec4899); color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; transition: 0.3s; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4); }
+        .result { margin-top: 20px; padding: 15px; background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; font-size: 18px; text-align: center; display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+        th { background-color: rgba(255, 255, 255, 0.05); color: #a1a1aa; }
+        .status-used { color: #10b981; font-weight: bold; }
+        .status-free { color: #f59e0b; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>trendify.sa - License Admin</h1>
+        <p style="text-align: center; color: #a1a1aa;">Generate new license keys for your users.</p>
+        
+        <button id="generateBtn">Generate New License Key</button>
+        
+        <div id="resultBox" class="result">
+            <strong>New Key:</strong> <span id="newKeyText"></span>
+        </div>
+
+        <h2>Generated Licenses</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>License Key</th>
+                    <th>Status / IP Address</th>
+                    <th>Created At</th>
+                    <th>Used At</th>
+                </tr>
+            </thead>
+            <tbody id="licensesTable">
+                <!-- Data will be loaded here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const generateBtn = document.getElementById('generateBtn');
+        const resultBox = document.getElementById('resultBox');
+        const newKeyText = document.getElementById('newKeyText');
+        const licensesTable = document.getElementById('licensesTable');
+
+        async function loadLicenses() {
+            try {
+                const res = await fetch('/api/licenses');
+                const json = await res.json();
+                if (json.success) {
+                    licensesTable.innerHTML = '';
+                    json.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        
+                        const status = row.ip_address 
+                            ? `<span class="status-used">Bound to: ${row.ip_address}</span>` 
+                            : `<span class="status-free">Unused</span>`;
+
+                        tr.innerHTML = `
+                            <td style="font-family: monospace;">${row.license_key}</td>
+                            <td>${status}</td>
+                            <td style="color: #71717a; font-size: 14px;">${new Date(row.created_at).toLocaleString()}</td>
+                            <td style="color: #71717a; font-size: 14px;">${row.used_at ? new Date(row.used_at).toLocaleString() : '-'}</td>
+                        `;
+                        licensesTable.appendChild(tr);
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        generateBtn.addEventListener('click', async () => {
+            generateBtn.disabled = true;
+            generateBtn.innerText = 'Generating...';
+            try {
+                const res = await fetch('/api/generate', { method: 'POST' });
+                const json = await res.json();
+                if (json.success) {
+                    newKeyText.innerText = json.key;
+                    resultBox.style.display = 'block';
+                    loadLicenses();
+                } else {
+                    alert('Error: ' + json.error);
+                }
+            } catch (err) {
+                alert('Request failed');
+            }
+            generateBtn.innerText = 'Generate New License Key';
+            generateBtn.disabled = false;
+        });
+
+        // Load on startup
+        loadLicenses();
+    </script>
+</body>
+</html>
